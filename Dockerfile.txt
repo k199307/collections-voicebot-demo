@@ -1,0 +1,12 @@
+FROM python:3.11-slim AS unpack
+COPY project-source.zip /tmp/project-source.zip
+RUN python -m zipfile -e /tmp/project-source.zip /bundle
+
+FROM python:3.11-slim
+WORKDIR /app
+COPY --from=unpack /bundle/pyproject.toml ./
+COPY --from=unpack /bundle/src ./src
+RUN pip install --no-cache-dir . && useradd --system --create-home demo
+USER demo
+ENV PYTHONUNBUFFERED=1
+CMD ["sh", "-c", "exec uvicorn collections_bot.api:app --host 0.0.0.0 --port ${PORT:-8080}"]
