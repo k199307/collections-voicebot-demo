@@ -6,6 +6,10 @@ FROM python:3.11-slim
 WORKDIR /app
 COPY --from=unpack /bundle/pyproject.toml ./
 COPY --from=unpack /bundle/src ./src
+# Use 24 kHz PCM so Web Audio plays speech without MP3 MediaSource support.
+RUN grep -Fq '"output_audio_codec": "mp3"' src/collections_bot/providers.py \
+    && grep -Fq 'yield ("format", "audio/mpeg", None, None)' src/collections_bot/providers.py \
+    && sed -i 's/"output_audio_codec": "mp3"/"output_audio_codec": "linear16"/; /yield ("format", "audio\/mpeg", None, None)/d' src/collections_bot/providers.py
 # OpenTelemetry 1.46 changed the logger signature. Keep normal Cloud Run logs.
 RUN grep -q '^app = FastAPI($' src/collections_bot/api.py \
     && sed -i '/^app = FastAPI($/a\    telemetry={"logs": False},' src/collections_bot/api.py \
